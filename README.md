@@ -102,7 +102,7 @@ Together they track: **which product** was added/removed and **how much of it re
 
 | Component | Model | Interface | Purpose |
 |---|---|---|---|
-| Main board | Raspberry Pi 5 (4 GB) | — | Central processing |
+| Main board | Raspberry Pi 5 (8 GB) | — | Central processing |
 | Camera | Pi Camera Module V2 NoIR | CSI-2 (ribbon cable) | Product detection |
 | Load cell amplifier | HX711 24-bit ADC | Bit-bang SPI (GPIO) | Weight measurement |
 | Load cell | 5 kg strain gauge | Analog (to HX711) | Weighing the shelf |
