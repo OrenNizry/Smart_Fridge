@@ -1,0 +1,1488 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Fridge</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css" rel="stylesheet">
+  <style>
+    /* ── Reset & tokens ─────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:         #ffffff;
+      --bg-card:    #ffffff;
+      --bg-surface: #f5f5f5;
+      --border:     #e8e8e8;
+      --text:       #111111;
+      --text-muted: #888888;
+      --teal:       #1D9E75;
+      --teal-bg:    #E1F5EE;
+      --amber:      #BA7517;
+      --amber-bg:   #FAEEDA;
+      --red:        #E24B4A;
+      --red-bg:     #FCEBEB;
+      --purple:     #7C3AED;
+      --purple-bg:  #EDE9FE;
+    }
+    [data-theme="dark"] {
+      --bg:         #111111;
+      --bg-card:    #1a1a1a;
+      --bg-surface: #222222;
+      --border:     #2a2a2a;
+      --text:       #f0f0f0;
+      --text-muted: #666666;
+      --teal:       #1D9E75;
+      --teal-bg:    #0a2e22;
+      --amber:      #EF9F27;
+      --amber-bg:   #2e1f00;
+      --red:        #E24B4A;
+      --red-bg:     #2e0a0a;
+      --purple:     #A78BFA;
+      --purple-bg:  #1e1535;
+    }
+
+    /* ── Base ────────────────────────────────────────────────────────────── */
+    html, body { height: 100%; }
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    .app {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100vh;
+    }
+
+    /* ── Header ──────────────────────────────────────────────────────────── */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+    }
+    .app-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .btn-theme {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      width: 34px;
+      height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: var(--text-muted);
+      font-size: 18px;
+      transition: color 0.15s;
+      flex-shrink: 0;
+    }
+    .btn-theme:hover { color: var(--text); }
+
+    /* ── Pending product banner ───────────────────────────────────────────── */
+    /*
+     * FIX: New banner shown when backend detects an unknown product.
+     * Polls /api/pending_new_product every 5 seconds.
+     * Prompts user to name the product before it can be registered.
+     */
+    #pending-banner {
+      display: none;
+      margin: 12px 16px 0;
+      background: var(--purple-bg);
+      border: 1px solid var(--purple);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .pending-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--purple);
+      margin-bottom: 10px;
+    }
+    .pending-header i { font-size: 18px; }
+    .pending-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+    #pending-weight-display {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+
+    /* ── Tabs ────────────────────────────────────────────────────────────── */
+    .tabs {
+      position: sticky;
+      top: 53px;
+      z-index: 99;
+      background: var(--bg);
+      display: flex;
+      border-bottom: 1px solid var(--border);
+    }
+    .tab-btn {
+      flex: 1;
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: 9px 2px 8px;
+      cursor: pointer;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 10px;
+      font-weight: 500;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      transition: color 0.15s;
+      margin-bottom: -1px;
+    }
+    .tab-btn i { font-size: 19px; }
+    .tab-btn.active {
+      color: var(--teal);
+      border-bottom-color: var(--teal);
+    }
+    /* Badge on Controls tab when a new product is pending */
+    .tab-badge {
+      display: none;
+      position: absolute;
+      top: 6px;
+      right: calc(50% - 18px);
+      width: 8px;
+      height: 8px;
+      background: var(--purple);
+      border-radius: 50%;
+    }
+    .tab-btn { position: relative; }
+    .tab-btn.has-badge .tab-badge { display: block; }
+
+    /* ── Tab content ─────────────────────────────────────────────────────── */
+    .tab-content { padding: 16px; }
+
+    /* ── Metric cards ────────────────────────────────────────────────────── */
+    .metric-cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .metric-card {
+      background: var(--bg-surface);
+      border-radius: 12px;
+      padding: 12px 8px;
+      text-align: center;
+    }
+    .metric-value {
+      font-size: 28px;
+      font-weight: 600;
+      line-height: 1;
+    }
+    .metric-label {
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-top: 4px;
+      line-height: 1.3;
+    }
+
+    /* ── Item rows ───────────────────────────────────────────────────────── */
+    .item-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .item-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 18px;
+    }
+    .item-info { flex: 1; min-width: 0; }
+    .item-name {
+      font-size: 14px;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .item-id {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    .item-note {
+      font-size: 10px;
+      color: var(--text-muted);
+      font-style: italic;
+    }
+    .item-right {
+      text-align: right;
+      flex-shrink: 0;
+    }
+    .item-percent {
+      font-size: 20px;
+      font-weight: 500;
+      line-height: 1;
+    }
+    .item-grams {
+      font-size: 10px;
+      color: var(--text-muted);
+      margin: 3px 0 4px;
+    }
+    .bar-track {
+      width: 80px;
+      height: 6px;
+      background: var(--bg-surface);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-left: auto;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      width: 0%;
+      transition: width 0.6s ease;
+    }
+    .item-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    /* ── Buttons ─────────────────────────────────────────────────────────── */
+    .btn-icon {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--text-muted);
+      padding: 4px;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 6px;
+      transition: color 0.15s, background 0.15s;
+    }
+    .btn-icon:hover { color: var(--text); background: var(--bg-surface); }
+    .btn-icon.danger:hover { color: var(--red); }
+
+    .btn-primary {
+      width: 100%;
+      background: var(--teal);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: opacity 0.15s;
+    }
+    .btn-primary:hover  { opacity: 0.88; }
+    .btn-primary:active { opacity: 0.78; }
+    .btn-primary.purple { background: var(--purple); }
+
+    .btn-secondary {
+      background: var(--bg-surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s;
+    }
+    .btn-secondary:hover { background: var(--border); }
+
+    /* ── Color helpers ───────────────────────────────────────────────────── */
+    .c-teal   { color: var(--teal); }
+    .c-amber  { color: var(--amber); }
+    .c-red    { color: var(--red); }
+    .c-purple { color: var(--purple); }
+    .bg-teal   { background: var(--teal-bg);   color: var(--teal); }
+    .bg-amber  { background: var(--amber-bg);  color: var(--amber); }
+    .bg-red    { background: var(--red-bg);    color: var(--red); }
+    .bg-purple { background: var(--purple-bg); color: var(--purple); }
+    .bar-teal  { background: var(--teal); }
+    .bar-amber { background: var(--amber); }
+    .bar-red   { background: var(--red); }
+
+    /* ── Divider / section ───────────────────────────────────────────────── */
+    .divider { height: 1px; background: var(--border); margin: 20px 0; }
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .section-title {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      letter-spacing: 0.06em;
+    }
+
+    /* ── Shopping list ───────────────────────────────────────────────────── */
+    .shopping-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .shopping-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: var(--teal);
+    }
+    .shopping-name   { flex: 1; }
+    .shopping-status { font-size: 12px; color: var(--text-muted); }
+
+    /* ── Card ────────────────────────────────────────────────────────────── */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .card-title {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    /* ── Status rows ─────────────────────────────────────────────────────── */
+    .status-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 0;
+      font-size: 13px;
+      border-bottom: 1px solid var(--border);
+    }
+    .status-row:last-child { border-bottom: none; }
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .dot-green { background: #22c55e; }
+    .dot-gray  { background: var(--text-muted); }
+    .dot-amber { background: var(--amber); }
+
+    /* ── Camera ──────────────────────────────────────────────────────────── */
+    .camera-offline-placeholder {
+      width: 100%;
+      height: 180px;
+      background: var(--bg-surface);
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 12px;
+    }
+    .camera-offline-placeholder i { font-size: 36px; }
+
+    /* ── Forms ───────────────────────────────────────────────────────────── */
+    .form-group { margin-bottom: 12px; }
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+      font-weight: 500;
+    }
+    input[type="text"],
+    input[type="number"],
+    select {
+      width: 100%;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 14px;
+      color: var(--text);
+      outline: none;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    input:focus, select:focus { border-color: var(--teal); }
+    .form-msg {
+      font-size: 12px;
+      margin-top: 8px;
+      min-height: 16px;
+    }
+    .form-msg.ok  { color: var(--teal); }
+    .form-msg.err { color: var(--red); }
+
+    /* ── Thresholds ──────────────────────────────────────────────────────── */
+    .threshold-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .threshold-row:last-child { border-bottom: none; }
+    .threshold-label  { flex: 1; font-size: 13px; }
+    .threshold-suffix { font-size: 12px; color: var(--text-muted); }
+    input.threshold-input {
+      width: 64px !important;
+      text-align: center;
+      padding: 6px 8px;
+    }
+
+    /* ── Log ─────────────────────────────────────────────────────────────── */
+    .log-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .log-row {
+      display: flex;
+      gap: 8px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+      align-items: baseline;
+    }
+    .log-time {
+      width: 44px;
+      flex-shrink: 0;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+    }
+    .log-msg    { flex: 1; }
+    .log-add    { color: var(--teal); }
+    .log-remove { color: var(--amber); }
+    .log-door   { color: var(--text-muted); }
+    .log-error  { color: var(--red); }
+
+    /* ── Inline weight edit ──────────────────────────────────────────────── */
+    .inline-weight-input {
+      width: 72px;
+      background: var(--bg-surface);
+      border: 1px solid var(--teal);
+      border-radius: 6px;
+      padding: 3px 6px;
+      font-family: inherit;
+      font-size: 11px;
+      color: var(--text);
+      outline: none;
+      text-align: right;
+    }
+
+    /* ── Empty / misc ────────────────────────────────────────────────────── */
+    .empty-state {
+      padding: 32px 0;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+    .session-time    { font-weight: 500; font-size: 14px; }
+    .session-sub     { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+    .session-changes { font-size: 12px; color: var(--text-muted); margin-top: 6px; }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <header>
+    <span class="app-title">Smart Fridge</span>
+    <button class="btn-theme" id="theme-btn" onclick="toggleTheme()" title="Toggle dark mode">
+      <i class="ti ti-moon"></i>
+    </button>
+  </header>
+
+  <!--
+    FIX: Pending product banner.
+    Shown when /api/pending_new_product returns {pending: true}.
+    Polled every 5 seconds. Lets the user name the new product
+    before it is registered into the gallery and inventory.
+    Replaces the old flow where the user had to manually navigate
+    to Controls → Add new product without knowing a product was pending.
+  -->
+  <div id="pending-banner">
+    <div class="pending-header">
+      <i class="ti ti-scan"></i>
+      New product detected — please identify it
+    </div>
+    <div class="pending-sub">
+      The fridge detected an unknown item. Enter its details below to register it.
+    </div>
+    <div id="pending-weight-display"></div>
+    <div class="form-group">
+      <label>Display name</label>
+      <input type="text" id="pb-display" placeholder="e.g. Orange Juice 1L" oninput="pbAutoLabel()">
+    </div>
+    <div class="form-group">
+      <label>Label (internal key)</label>
+      <input type="text" id="pb-label" placeholder="e.g. orange_juice">
+    </div>
+    <div class="form-group">
+      <label>Full weight when new (g)</label>
+      <input type="number" id="pb-weight" placeholder="e.g. 1000" min="1">
+    </div>
+    <button class="btn-primary purple" onclick="savePendingProduct()">
+      <i class="ti ti-device-floppy"></i> Register product
+    </button>
+    <div class="form-msg" id="pb-msg"></div>
+  </div>
+
+  <!-- Tab nav -->
+  <nav class="tabs" role="tablist">
+    <button class="tab-btn active" data-tab="inventory" onclick="switchTab('inventory')" role="tab">
+      <i class="ti ti-package"></i>Inventory
+      <span class="tab-badge"></span>
+    </button>
+    <button class="tab-btn" data-tab="camera" onclick="switchTab('camera')" role="tab">
+      <i class="ti ti-camera"></i>Camera
+      <span class="tab-badge"></span>
+    </button>
+    <button class="tab-btn" data-tab="controls" onclick="switchTab('controls')" role="tab">
+      <i class="ti ti-adjustments"></i>Controls
+      <!-- Badge lights up when a new product is pending -->
+      <span class="tab-badge" id="controls-tab-badge"></span>
+    </button>
+    <button class="tab-btn" data-tab="log" onclick="switchTab('log')" role="tab">
+      <i class="ti ti-history"></i>Log
+      <span class="tab-badge"></span>
+    </button>
+  </nav>
+
+  <main>
+
+    <!-- ══════════════ Tab 1 — Inventory ══════════════ -->
+    <div id="tab-inventory" class="tab-content">
+
+      <!-- Metric cards -->
+      <div class="metric-cards">
+        <div class="metric-card">
+          <div class="metric-value" id="metric-total">—</div>
+          <div class="metric-label">Total items</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-value c-amber" id="metric-low">—</div>
+          <div class="metric-label">Low stock</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-value c-red" id="metric-out">—</div>
+          <div class="metric-label">Out of stock</div>
+        </div>
+      </div>
+
+      <!-- Item list -->
+      <div id="item-list">
+        <div class="empty-state">Loading inventory...</div>
+      </div>
+
+      <!-- Shopping list -->
+      <div class="divider"></div>
+      <div class="section-header">
+        <span class="section-title">Shopping List</span>
+        <button class="btn-secondary" onclick="copyShoppingList()" title="Copy list" style="padding:6px 10px">
+          <i class="ti ti-clipboard-copy"></i> Copy
+        </button>
+      </div>
+      <div id="shopping-list">
+        <div class="empty-state" style="padding:16px 0">All stocked up.</div>
+      </div>
+
+    </div>
+
+    <!-- ══════════════ Tab 2 — Camera ══════════════ -->
+    <div id="tab-camera" class="tab-content" style="display:none">
+
+      <!-- System status -->
+      <div class="card">
+        <div class="card-title">System Status</div>
+        <div class="status-row">
+          <span class="status-dot dot-gray" id="dot-main"></span>
+          <span id="label-main">Main process — checking...</span>
+        </div>
+        <div class="status-row">
+          <span class="status-dot dot-gray" id="dot-cam"></span>
+          <span id="label-cam">Camera — checking...</span>
+        </div>
+        <div class="status-row">
+          <span class="status-dot dot-gray"></span>
+          <span>Uptime: <span id="label-uptime">—</span></span>
+        </div>
+        <div class="status-row">
+          <span class="status-dot dot-gray"></span>
+          <span id="label-door">Last event: —</span>
+        </div>
+      </div>
+
+      <!-- Last door session -->
+      <div class="card">
+        <div class="card-title">Last door session</div>
+        <div id="session-card">
+          <div class="empty-state" style="padding:8px 0">Loading...</div>
+        </div>
+      </div>
+
+      <!-- Live camera toggle -->
+      <div class="card">
+        <button class="btn-primary" id="cam-toggle-btn" onclick="toggleCamera()">
+          <i class="ti ti-camera"></i> Show live camera
+        </button>
+        <div id="cam-stream-area" style="display:none; margin-top:12px">
+          <img id="cam-img"
+               alt="Live camera feed"
+               style="width:100%; border-radius:8px; display:block; background:var(--bg-surface)"
+               onerror="cameraError()">
+        </div>
+        <div id="cam-error" class="camera-offline-placeholder" style="display:none">
+          <i class="ti ti-camera-off"></i>
+          <span>Camera offline</span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ══════════════ Tab 3 — Controls ══════════════ -->
+    <div id="tab-controls" class="tab-content" style="display:none">
+
+      <!-- Add item (existing product) -->
+      <div class="card">
+        <div class="card-title">Add Item</div>
+        <div class="form-group">
+          <label>Product</label>
+          <select id="add-product-select" onchange="onProductSelect()">
+            <option value="">Select a product...</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Current weight (g)</label>
+          <input type="number" id="add-weight-input" placeholder="e.g. 820" min="0">
+        </div>
+        <button class="btn-primary" onclick="addItem()">
+          <i class="ti ti-plus"></i> Add to fridge
+        </button>
+        <div class="form-msg" id="add-msg"></div>
+      </div>
+
+      <!--
+        Manual new-product sub-form.
+        Also used as fallback if the user wants to register a product manually
+        without going through the automatic detection flow.
+        NOTE: This form requires a pending_product.json to exist on the backend
+        (i.e. the item must have been placed in the fridge and detected as "new"
+        at least once). If no pending data exists, the backend returns an error
+        and the user is instructed to place the item again.
+      -->
+      <div class="card" id="new-product-card" style="display:none">
+        <div class="card-title">Register New Product</div>
+        <div class="form-group" style="background:var(--amber-bg);border-radius:8px;padding:10px 12px;margin-bottom:12px">
+          <span style="font-size:12px;color:var(--amber)">
+            <i class="ti ti-info-circle"></i>
+            The item must be placed in the fridge first so the camera can capture its image.
+            If you haven't done that yet, place it in and wait a moment before filling this form.
+          </span>
+        </div>
+        <div class="form-group">
+          <label>Display name</label>
+          <input type="text" id="np-display" placeholder="e.g. Orange Juice" oninput="autoLabel()">
+        </div>
+        <div class="form-group">
+          <label>Label (key)</label>
+          <input type="text" id="np-label" placeholder="e.g. orange_juice">
+        </div>
+        <div class="form-group">
+          <label>Full weight (g)</label>
+          <input type="number" id="np-weight" placeholder="e.g. 1000" min="1">
+        </div>
+        <button class="btn-primary" onclick="saveProduct()">
+          <i class="ti ti-device-floppy"></i> Save product
+        </button>
+        <div class="form-msg" id="np-msg"></div>
+      </div>
+
+      <!-- Set weight -->
+      <div class="card">
+        <div class="card-title">Set Weight</div>
+        <div class="form-group">
+          <label>Item</label>
+          <select id="sw-item-select">
+            <option value="">Select an item...</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>New weight (g)</label>
+          <input type="number" id="sw-weight-input" placeholder="e.g. 600" min="0">
+        </div>
+        <button class="btn-primary" onclick="setWeight()">
+          <i class="ti ti-weight"></i> Update weight
+        </button>
+        <div class="form-msg" id="sw-msg"></div>
+      </div>
+
+      <!-- Alert thresholds -->
+      <div class="card">
+        <div class="card-title">Alert Thresholds</div>
+        <div id="thresholds-form">
+          <div class="empty-state" style="padding:8px 0">Loading products...</div>
+        </div>
+        <button class="btn-primary" onclick="saveThresholds()" style="margin-top:12px">
+          <i class="ti ti-check"></i> Save thresholds
+        </button>
+        <div class="form-msg" id="thr-msg"></div>
+      </div>
+
+    </div>
+
+    <!-- ══════════════ Tab 4 — Log ══════════════ -->
+    <div id="tab-log" class="tab-content" style="display:none">
+      <div class="log-header">
+        <div class="card-title" style="margin:0">Activity Log</div>
+        <button class="btn-secondary" onclick="refreshLog()">
+          <i class="ti ti-refresh"></i> Refresh
+        </button>
+      </div>
+      <div id="log-list">
+        <div class="empty-state">Loading log...</div>
+      </div>
+    </div>
+
+    <!-- Rename Modal -->
+    <div id="rename-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:1000; align-items:center; justify-content:center;">
+      <div class="card" style="width: 320px; box-shadow: 0 4px 12px rgba(0,0,0,0.2); margin:0;">
+        <div class="card-title">New Product Detected!</div>
+        <p style="font-size:13px; color:var(--text-muted); margin-bottom:12px;">We've added an unknown product to the fridge. Please give it a name.</p>
+        <div class="form-group">
+          <label>Product Name</label>
+          <input type="text" id="rename-display-input" placeholder="e.g. Almond Milk">
+          <input type="hidden" id="rename-old-label">
+        </div>
+        <button class="btn-primary" onclick="submitRename()">
+          <i class="ti ti-check"></i> Save Name
+        </button>
+        <button class="btn-secondary" onclick="closeRenameModal()" style="width:100%; margin-top:8px; justify-content:center;">
+          Dismiss
+        </button>
+        <div class="form-msg" id="rename-msg"></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+  // ── State ─────────────────────────────────────────────────────────────────────
+  let _items      = {};
+  let _thresholds = {};
+  let _products   = {};
+  let _logEntries = [];
+  let _activeTab  = 'inventory';
+  let _camVisible = false;
+
+  // FIX: Track pending state so we don't flash the banner unnecessarily
+  let _pendingActive = false;
+
+  // ── Helpers ───────────────────────────────────────────────────────────────────
+  const ICONS = {
+    milk: 'ti-bottle', eggs: 'ti-egg',
+    ketchup: 'ti-drop', cottage: 'ti-cheese',
+  };
+  function iconFor(label) { return ICONS[label] || 'ti-box'; }
+
+  function colorOf(percent, threshold) {
+    if (percent < 15) return 'red';
+    if (percent <= threshold) return 'amber';
+    return 'teal';
+  }
+
+  function esc(str) {
+    return String(str)
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+      .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function showMsg(id, text, ok) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = text;
+    el.className = 'form-msg ' + (ok ? 'ok' : 'err');
+    setTimeout(() => { el.textContent = ''; el.className = 'form-msg'; }, 3500);
+  }
+
+  async function post(url, body) {
+    const r = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    return r.json();
+  }
+
+  // ── Theme ─────────────────────────────────────────────────────────────────────
+  function toggleTheme() {
+    const isDark = document.documentElement.dataset.theme === 'dark';
+    const next   = isDark ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    localStorage.setItem('theme', next);
+    document.getElementById('theme-btn').innerHTML =
+      next === 'dark' ? '<i class="ti ti-sun"></i>' : '<i class="ti ti-moon"></i>';
+  }
+
+  function applyTheme() {
+    const saved = localStorage.getItem('theme') || 'light';
+    document.documentElement.dataset.theme = saved;
+    document.getElementById('theme-btn').innerHTML =
+      saved === 'dark' ? '<i class="ti ti-sun"></i>' : '<i class="ti ti-moon"></i>';
+  }
+
+  // ── Tab switching ─────────────────────────────────────────────────────────────
+  function switchTab(name) {
+    _activeTab = name;
+    document.querySelectorAll('.tab-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.tab === name);
+    });
+    document.querySelectorAll('.tab-content').forEach(c => {
+      c.style.display = c.id === 'tab-' + name ? 'block' : 'none';
+    });
+    if (name === 'camera')   renderLastDoorSession();
+    if (name === 'controls') renderThresholdsForm();
+    if (name === 'log')      refreshLog();
+  }
+
+  // ── FIX: Pending product polling ──────────────────────────────────────────────
+  /*
+   * Polls /api/pending_new_product every 5 seconds.
+   * When the backend has detected an unknown product and saved pending_product.json,
+   * the banner is shown at the top of the page with a pre-filled weight field.
+   * The Controls tab badge is also lit so the user notices even on other tabs.
+   */
+  async function checkPendingProduct() {
+    try {
+      const data = await fetch('/api/pending_new_product').then(r => r.json());
+      const hasPending = data && data.pending === true;
+
+      if (hasPending && !_pendingActive) {
+        _pendingActive = true;
+        // Show weight detected by the scale
+        if (data.weight_g) {
+          document.getElementById('pending-weight-display').textContent =
+            `Detected weight: ${Math.round(data.weight_g)}g`;
+          // Pre-fill the full weight field with detected weight as a starting point
+          document.getElementById('pb-weight').value = Math.round(data.weight_g);
+        }
+        document.getElementById('pending-banner').style.display = 'block';
+        // Light up the Controls tab badge
+        const ctrlBtn = document.querySelector('[data-tab="controls"]');
+        if (ctrlBtn) ctrlBtn.classList.add('has-badge');
+
+      } else if (!hasPending && _pendingActive) {
+        // Pending was cleared (registered or dismissed)
+        _pendingActive = false;
+        document.getElementById('pending-banner').style.display = 'none';
+        const ctrlBtn = document.querySelector('[data-tab="controls"]');
+        if (ctrlBtn) ctrlBtn.classList.remove('has-badge');
+      }
+    } catch (_) {}
+  }
+
+  // Auto-generate label key from display name (banner form)
+  function pbAutoLabel() {
+    const disp  = document.getElementById('pb-display').value;
+    const label = disp.trim().toLowerCase().replace(/\s+/g, '_').replace(/[^a-z0-9_]/g, '');
+    document.getElementById('pb-label').value = label;
+  }
+
+  // Register the pending product from the banner form
+  async function savePendingProduct() {
+    const display = document.getElementById('pb-display').value.trim();
+    const label   = document.getElementById('pb-label').value.trim();
+    const weight  = document.getElementById('pb-weight').value;
+
+    if (!display) { showMsg('pb-msg', 'Enter a display name.', false); return; }
+    if (!label)   { showMsg('pb-msg', 'Enter a label key.',    false); return; }
+    if (!weight)  { showMsg('pb-msg', 'Enter the full weight.', false); return; }
+
+    const r = await post('/api/add_product', {
+      label,
+      display_name:   display,
+      full_weight_g:  parseFloat(weight),
+    });
+
+    if (r.ok) {
+      showMsg('pb-msg', 'Product registered successfully.', true);
+      // Clear form fields
+      document.getElementById('pb-display').value = '';
+      document.getElementById('pb-label').value   = '';
+      document.getElementById('pb-weight').value  = '';
+      // Hide banner immediately — polling will confirm on next tick
+      _pendingActive = false;
+      document.getElementById('pending-banner').style.display = 'none';
+      const ctrlBtn = document.querySelector('[data-tab="controls"]');
+      if (ctrlBtn) ctrlBtn.classList.remove('has-badge');
+      // Refresh data
+      await refreshProducts();
+      await refreshInventory();
+    } else {
+      /*
+       * FIX: Improved error message.
+       * If the backend says embedding is missing, explain clearly what to do
+       * instead of showing a raw internal error string.
+       */
+      const msg = (r.error || '').includes('image vector')
+        ? 'No image data found. Place the item in the fridge and wait a moment, then try again.'
+        : (r.error || 'Error registering product.');
+      showMsg('pb-msg', msg, false);
+    }
+  }
+
+  // ── Inventory rendering ───────────────────────────────────────────────────────
+  function renderMetrics() {
+    const vals  = Object.values(_items);
+    const total = vals.length;
+    let low = 0, out = 0;
+    vals.forEach(item => {
+      const thr = _thresholds[item.label] ?? 30;
+      if (item.percent_remaining < 15)         out++;
+      else if (item.percent_remaining <= thr)  low++;
+    });
+    document.getElementById('metric-total').textContent = total;
+    document.getElementById('metric-low').textContent   = low;
+    document.getElementById('metric-out').textContent   = out;
+  }
+
+  function renderItemList() {
+    const list    = document.getElementById('item-list');
+    const entries = Object.entries(_items);
+    if (!entries.length) {
+      list.innerHTML = '<div class="empty-state">No items in the fridge.</div>';
+      return;
+    }
+    let html = '';
+    entries.forEach(([id, item]) => {
+      const thr  = _thresholds[item.label] ?? 30;
+      const col  = colorOf(item.percent_remaining, thr);
+      const pct  = Math.round(item.percent_remaining);
+      const icon = iconFor(item.label);
+      const disp = (_products[item.label] || {}).display_name || item.label;
+      const note = item.note ? `<div class="item-note">${esc(item.note)}</div>` : '';
+
+      html += `
+      <div class="item-row" data-id="${esc(id)}">
+        <div class="item-icon bg-${col}">
+          <i class="ti ${icon}"></i>
+        </div>
+        <div class="item-info">
+          <div class="item-name">${esc(disp)}</div>
+          <div class="item-id">${esc(id)}</div>
+          ${note}
+        </div>
+        <div class="item-right">
+          <div class="item-percent c-${col}">${pct}%</div>
+          <div class="item-grams" id="grams-${esc(id)}">
+            ${Math.round(item.current_weight_g)}g / ${Math.round(item.full_weight_g)}g
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill bar-${col}" id="bar-${esc(id)}" style="width:0%"></div>
+          </div>
+        </div>
+        <div class="item-actions">
+          <button class="btn-icon" onclick="startEdit('${esc(id)}')" title="Edit weight">
+            <i class="ti ti-pencil"></i>
+          </button>
+          <button class="btn-icon danger" onclick="removeItem('${esc(id)}')" title="Remove">
+            <i class="ti ti-trash"></i>
+          </button>
+        </div>
+      </div>`;
+    });
+    list.innerHTML = html;
+    requestAnimationFrame(() => {
+      entries.forEach(([id, item]) => {
+        const bar = document.getElementById('bar-' + id);
+        if (bar) bar.style.width = Math.round(item.percent_remaining) + '%';
+      });
+    });
+  }
+
+  function renderShoppingList() {
+    const sl       = document.getElementById('shopping-list');
+    const shopping = computeShoppingItems();
+    if (!shopping.length) {
+      sl.innerHTML = '<div class="empty-state" style="padding:16px 0">All stocked up.</div>';
+      return;
+    }
+    let html = '';
+    shopping.forEach(row => {
+      const col        = row.out ? 'red' : colorOf(row.percent, row.threshold);
+      const statusText = row.out ? 'Out of stock' : `${Math.round(row.percent)}%`;
+      html += `<div class="shopping-row">
+        <span class="shopping-dot" style="background:var(--${col})"></span>
+        <span class="shopping-name">${esc(row.display)}</span>
+        <span class="shopping-status">${statusText}</span>
+      </div>`;
+    });
+    sl.innerHTML = html;
+  }
+
+  function computeShoppingItems() {
+    const result = [];
+    Object.keys(_products).forEach(label => {
+      const instances = Object.values(_items).filter(i => i.label === label);
+      const thr  = _thresholds[label] ?? 30;
+      const disp = _products[label].display_name || label;
+      if (!instances.length) {
+        result.push({ label, display: disp, out: true, percent: 0, threshold: thr });
+      } else {
+        const minPct = Math.min(...instances.map(i => i.percent_remaining));
+        if (minPct <= thr) {
+          result.push({ label, display: disp, out: false, percent: minPct, threshold: thr });
+        }
+      }
+    });
+    return result;
+  }
+
+  function copyShoppingList() {
+    const shopping = computeShoppingItems();
+    const lines = shopping.length
+      ? shopping.map(r => r.out
+          ? `• ${r.display} (out of stock)`
+          : `• ${r.display} (${Math.round(r.percent)}%)`)
+      : ['(Nothing needed)'];
+    navigator.clipboard.writeText('Shopping List — Smart Fridge\n' + lines.join('\n'));
+  }
+
+  // ── Inline weight edit ────────────────────────────────────────────────────────
+  function startEdit(itemId) {
+    const gramsEl = document.getElementById('grams-' + itemId);
+    if (!gramsEl || gramsEl.querySelector('input')) return;
+    const item     = _items[itemId];
+    const currentW = Math.round(item.current_weight_g);
+    gramsEl.innerHTML = `
+      <input class="inline-weight-input" type="number" value="${currentW}" min="0"
+             id="edit-input-${esc(itemId)}"
+             onkeydown="if(event.key==='Enter')commitEdit('${esc(itemId)}')"
+             onblur="commitEdit('${esc(itemId)}')"
+             onclick="event.stopPropagation()">`;
+    const inp = document.getElementById('edit-input-' + itemId);
+    if (inp) { inp.focus(); inp.select(); }
+  }
+
+  async function commitEdit(itemId) {
+    const inp = document.getElementById('edit-input-' + itemId);
+    if (!inp) return;
+    inp.id = '';
+    const newW = parseFloat(inp.value);
+    if (!isNaN(newW) && newW !== _items[itemId].current_weight_g) {
+      const r = await post('/api/set_weight', { item_id: itemId, weight_g: newW });
+      if (r.ok) await refreshInventory();
+    } else {
+      await refreshInventory();
+    }
+  }
+
+  async function removeItem(itemId) {
+    const item = _items[itemId];
+    const name = (_products[item.label] || {}).display_name || item.label;
+    if (!confirm(`Remove ${name} (${itemId})?`)) return;
+    const r = await post('/api/remove', { item_id: itemId });
+    if (r.ok) await refreshInventory();
+  }
+
+  // ── Controls: set-weight select ───────────────────────────────────────────────
+  function renderSwSelect() {
+    const sel     = document.getElementById('sw-item-select');
+    if (!sel) return;
+    const entries = Object.entries(_items);
+    sel.innerHTML = entries.length
+      ? '<option value="">Select an item...</option>' +
+        entries.map(([id, it]) =>
+          `<option value="${esc(id)}">${esc(id)} · ${Math.round(it.current_weight_g)}g</option>`
+        ).join('')
+      : '<option value="">No items in fridge</option>';
+  }
+
+  // ── Controls: product select ──────────────────────────────────────────────────
+  function renderProductSelect() {
+    const sel = document.getElementById('add-product-select');
+    if (!sel) return;
+    sel.innerHTML =
+      '<option value="">Select a product...</option>' +
+      Object.entries(_products).map(([label, p]) =>
+        `<option value="${esc(label)}" data-fw="${p.full_weight_g}">` +
+        `${esc(p.display_name)} — full ${Math.round(p.full_weight_g)}g</option>`
+      ).join('') +
+      '<option value="__new__">+ Register new product</option>';
+  }
+
+  function onProductSelect() {
+    const sel = document.getElementById('add-product-select');
+    const val = sel.value;
+    document.getElementById('new-product-card').style.display =
+      val === '__new__' ? 'block' : 'none';
+    if (val && val !== '__new__') {
+      const fw = sel.selectedOptions[0].dataset.fw;
+      if (fw) document.getElementById('add-weight-input').value = fw;
+    } else if (val !== '__new__') {
+      document.getElementById('add-weight-input').value = '';
+    }
+  }
+
+  // Auto-generate label key from display name (manual Controls form)
+  function autoLabel() {
+    const disp  = document.getElementById('np-display').value;
+    const label = disp.trim().toLowerCase().replace(/\s+/g, '_').replace(/[^a-z0-9_]/g, '');
+    document.getElementById('np-label').value = label;
+  }
+
+  // ── Controls: thresholds form ─────────────────────────────────────────────────
+  function renderThresholdsForm() {
+    const container = document.getElementById('thresholds-form');
+    if (!container) return;
+    const labels = Object.keys(_products);
+    if (!labels.length) {
+      container.innerHTML = '<div class="empty-state" style="padding:8px 0">No products.</div>';
+      return;
+    }
+    container.innerHTML = labels.map(label => {
+      const disp = (_products[label] || {}).display_name || label;
+      const val  = _thresholds[label] ?? 30;
+      return `<div class="threshold-row">
+        <span class="threshold-label">${esc(disp)}</span>
+        <input class="threshold-input" type="number" min="0" max="100"
+               id="thr-${esc(label)}" value="${val}">
+        <span class="threshold-suffix">%</span>
+      </div>`;
+    }).join('');
+  }
+
+  // ── Status rendering ──────────────────────────────────────────────────────────
+  function renderStatus(s) {
+    const dotMain = document.getElementById('dot-main');
+    const dotCam  = document.getElementById('dot-cam');
+    dotMain.className = 'status-dot ' + (s.main_running  ? 'dot-green' : 'dot-gray');
+    dotCam.className  = 'status-dot ' + (s.camera_online ? 'dot-green' : 'dot-gray');
+    document.getElementById('label-main').textContent =
+      'Main process — ' + (s.main_running ? 'running' : 'stopped');
+    document.getElementById('label-cam').textContent =
+      'Camera — ' + (s.camera_online ? 'online' : 'offline');
+    document.getElementById('label-uptime').textContent = s.uptime || '—';
+    document.getElementById('label-door').textContent   = s.last_door_event || '—';
+  }
+
+  // ── Last door session ─────────────────────────────────────────────────────────
+  function renderLastDoorSession() {
+    const el = document.getElementById('session-card');
+    if (!el) return;
+
+    const doorEntries = _logEntries.filter(e => e.type === 'door');
+    const closedIdx   = [...doorEntries].reverse().findIndex(e => e.msg.includes('closed'));
+
+    if (closedIdx === -1) {
+      el.innerHTML = '<div class="empty-state" style="padding:8px 0">No completed sessions yet.</div>';
+      return;
+    }
+
+    const lastClosed = [...doorEntries].reverse()[closedIdx];
+    const closedPos  = _logEntries.lastIndexOf(lastClosed);
+
+    let lastOpened = null;
+    for (let i = closedPos - 1; i >= 0; i--) {
+      if (_logEntries[i].type === 'door' && _logEntries[i].msg.includes('opened')) {
+        lastOpened = _logEntries[i];
+        break;
+      }
+    }
+
+    if (!lastOpened) {
+      el.innerHTML = '<div class="empty-state" style="padding:8px 0">Session data incomplete.</div>';
+      return;
+    }
+
+    const openedPos = _logEntries.indexOf(lastOpened);
+
+    let durationStr = '';
+    if (lastOpened.ts && lastClosed.ts) {
+      const secs = Math.round((new Date(lastClosed.ts) - new Date(lastOpened.ts)) / 1000);
+      if (secs >= 0) durationStr = ` · open for ${secs}s`;
+    }
+
+    const changes = _logEntries
+      .slice(openedPos + 1, closedPos)
+      .filter(e => e.type === 'add' || e.type === 'remove');
+
+    const changesHtml = changes.length
+      ? changes.map(c =>
+          `<span class="${c.type === 'add' ? 'c-teal' : 'c-amber'}">${esc(c.msg)}</span>`
+        ).join(' · ')
+      : '<span style="color:var(--text-muted)">No changes</span>';
+
+    let dateStr = lastOpened.time || '';
+    if (lastOpened.ts) {
+      try {
+        const d     = new Date(lastOpened.ts);
+        const today = new Date();
+        dateStr = d.toDateString() === today.toDateString()
+          ? 'Today ' + lastOpened.time
+          : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }) + ' ' + lastOpened.time;
+      } catch (_) {}
+    }
+
+    el.innerHTML = `
+      <div class="session-time">${esc(dateStr)}${esc(durationStr)}</div>
+      <div class="session-changes">${changesHtml}</div>`;
+  }
+
+  // ── Camera toggle ─────────────────────────────────────────────────────────────
+  function toggleCamera() {
+    _camVisible = !_camVisible;
+    const btn      = document.getElementById('cam-toggle-btn');
+    const streamEl = document.getElementById('cam-stream-area');
+    const errEl    = document.getElementById('cam-error');
+    const img      = document.getElementById('cam-img');
+
+    if (_camVisible) {
+      btn.innerHTML = '<i class="ti ti-camera-off"></i> Hide camera';
+      errEl.style.display = 'none';
+      img.src = 'http://raspberrypi.local:5001/video_feed';
+      streamEl.style.display = 'block';
+    } else {
+      btn.innerHTML = '<i class="ti ti-camera"></i> Show live camera';
+      streamEl.style.display = 'none';
+      errEl.style.display = 'none';
+      img.src = '';
+    }
+  }
+
+  function cameraError() {
+    document.getElementById('cam-stream-area').style.display = 'none';
+    document.getElementById('cam-error').style.display = 'flex';
+  }
+
+  // ── Log rendering ─────────────────────────────────────────────────────────────
+  function renderLog() {
+    const el = document.getElementById('log-list');
+    if (!_logEntries.length) {
+      el.innerHTML = '<div class="empty-state">No log entries yet.</div>';
+      return;
+    }
+    el.innerHTML = [..._logEntries].reverse().map(e => `
+      <div class="log-row">
+        <span class="log-time">${esc(e.time)}</span>
+        <span class="log-msg log-${esc(e.type)}">${esc(e.msg)}</span>
+      </div>`).join('');
+  }
+
+  // ── API fetch functions ───────────────────────────────────────────────────────
+  async function refreshInventory() {
+    try {
+      const data  = await fetch('/api/inventory').then(r => r.json());
+      _items      = data.items || {};
+      _thresholds = data.thresholds || {};
+      renderMetrics();
+      renderItemList();
+      renderShoppingList();
+      renderSwSelect();
+    } catch (_) {}
+  }
+
+  async function refreshProducts() {
+    try {
+      _products = await fetch('/api/products').then(r => r.json());
+      renderProductSelect();
+      renderThresholdsForm();
+    } catch (_) {}
+  }
+
+  async function refreshStatus() {
+    try {
+      const s = await fetch('/api/status').then(r => r.json());
+      renderStatus(s);
+    } catch (_) {}
+  }
+
+  async function refreshLog() {
+    try {
+      _logEntries = await fetch('/api/log').then(r => r.json());
+      renderLog();
+      if (_activeTab === 'camera') renderLastDoorSession();
+    } catch (_) {}
+  }
+
+  // ── Controls: actions ─────────────────────────────────────────────────────────
+  async function addItem() {
+    const sel   = document.getElementById('add-product-select');
+    const label = sel.value;
+    const wStr  = document.getElementById('add-weight-input').value;
+    if (!label || label === '__new__') { showMsg('add-msg', 'Select a product.', false); return; }
+    if (!wStr)                         { showMsg('add-msg', 'Enter a weight.',   false); return; }
+    const r = await post('/api/add', { label, weight_g: parseFloat(wStr) });
+    if (r.ok) {
+      showMsg('add-msg', `Added ${r.item_id}.`, true);
+      document.getElementById('add-weight-input').value = '';
+      await refreshInventory();
+    } else {
+      showMsg('add-msg', r.error || 'Error adding item.', false);
+    }
+  }
+
+  async function saveProduct() {
+    const display = document.getElementById('np-display').value.trim();
+    const label   = document.getElementById('np-label').value.trim();
+    const weight  = document.getElementById('np-weight').value;
+    if (!display || !label || !weight) { showMsg('np-msg', 'Fill all fields.', false); return; }
+    const r = await post('/api/add_product', {
+      label, display_name: display, full_weight_g: parseFloat(weight),
+    });
+    if (r.ok) {
+      showMsg('np-msg', 'Product saved.', true);
+      document.getElementById('np-display').value = '';
+      document.getElementById('np-label').value   = '';
+      document.getElementById('np-weight').value  = '';
+      await refreshProducts();
+      await refreshInventory();
+      document.getElementById('add-product-select').value = '';
+      document.getElementById('new-product-card').style.display = 'none';
+      document.getElementById('add-weight-input').value = '';
+    } else {
+      // FIX: Clear human-readable error for missing embedding
+      const msg = (r.error || '').includes('image vector')
+        ? 'No image captured yet. Place the item in the fridge and wait a moment, then try again.'
+        : (r.error || 'Error saving product.');
+      showMsg('np-msg', msg, false);
+    }
+  }
+
+  async function setWeight() {
+    const itemId = document.getElementById('sw-item-select').value;
+    const wStr   = document.getElementById('sw-weight-input').value;
+    if (!itemId) { showMsg('sw-msg', 'Select an item.', false); return; }
+    if (!wStr)   { showMsg('sw-msg', 'Enter a weight.', false); return; }
+    const r = await post('/api/set_weight', { item_id: itemId, weight_g: parseFloat(wStr) });
+    if (r.ok) {
+      showMsg('sw-msg', 'Weight updated.', true);
+      document.getElementById('sw-weight-input').value = '';
+      await refreshInventory();
+    } else {
+      showMsg('sw-msg', r.error || 'Error updating weight.', false);
+    }
+  }
+
+  async function saveThresholds() {
+    const labels  = Object.keys(_products);
+    const changed = [];
+    labels.forEach(label => {
+      const inp = document.getElementById('thr-' + label);
+      if (inp) changed.push({ label, threshold: parseInt(inp.value, 10) || 30 });
+    });
+    try {
+      await Promise.all(changed.map(c => post('/api/set_threshold', c)));
+      changed.forEach(c => { _thresholds[c.label] = c.threshold; });
+      showMsg('thr-msg', 'Thresholds saved.', true);
+      renderItemList();
+      renderShoppingList();
+    } catch (_) {
+      showMsg('thr-msg', 'Error saving thresholds.', false);
+    }
+  }
+  
+  // ── Pending / Rename flow ─────────────────────────────────────────────────────
+  async function checkPending() {
+    try {
+      const r = await fetch('/api/pending_new_product').then(res => res.json());
+      if (r.pending && r.old_label) {
+        const modal = document.getElementById('rename-modal');
+        if (modal.style.display === 'none') {
+          modal.style.display = 'flex';
+          document.getElementById('rename-old-label').value = r.old_label;
+          document.getElementById('rename-display-input').focus();
+        }
+      }
+    } catch(e) {}
+  }
+
+  async function submitRename() {
+    const display = document.getElementById('rename-display-input').value;
+    const oldLabel = document.getElementById('rename-old-label').value;
+    if (!display) { showMsg('rename-msg', 'Please enter a name.', false); return; }
+    
+    const r = await post('/api/rename_product', { old_label: oldLabel, display_name: display });
+    if (r.ok) {
+      document.getElementById('rename-modal').style.display = 'none';
+      document.getElementById('rename-display-input').value = '';
+      refreshInventory();
+      refreshProducts();
+    } else {
+      showMsg('rename-msg', r.error || 'Failed to rename', false);
+    }
+  }
+
+  function closeRenameModal() {
+    document.getElementById('rename-modal').style.display = 'none';
+    post('/api/dismiss_pending', {}); // Clears the flag so it won't pop up again
+  }
+
+  // ── Init ──────────────────────────────────────────────────────────────────────
+  applyTheme();
+  refreshInventory();
+  refreshProducts();
+  refreshStatus();
+  refreshLog();
+  checkPendingProduct();   // FIX: initial check on page load
+
+  setInterval(refreshInventory,      10_000);
+  setInterval(refreshStatus,         15_000);
+  setInterval(refreshProducts,       30_000);   // FIX: auto-refresh products list
+  setInterval(checkPendingProduct,    5_000);   // FIX: poll for new product detections
+</script>
+</body>
+</html>

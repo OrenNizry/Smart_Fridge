@@ -1,0 +1,50 @@
+{
+  "eggs_1": {
+    "label": "eggs",
+    "current_weight_g": 150.0,
+    "full_weight_g": 750,
+    "percent_remaining": 20.0,
+    "added_at": "2026-05-30T22:20:55.715644",
+    "last_updated": "2026-06-01T09:52:03.131634"
+  },
+  "eggs_2": {
+    "label": "eggs",
+    "current_weight_g": 500.0,
+    "full_weight_g": 750,
+    "percent_remaining": 66.7,
+    "added_at": "2026-06-01T09:51:11.408853",
+    "last_updated": "2026-06-01T09:51:11.408853"
+  },
+  "eggs_3": {
+    "label": "eggs",
+    "current_weight_g": 17.1,
+    "full_weight_g": 750,
+    "percent_remaining": 2.3,
+    "added_at": "2026-06-15T20:53:45.678512",
+    "last_updated": "2026-06-15T20:53:45.678512"
+  },
+  "cottage_1": {
+    "label": "cottage",
+    "current_weight_g": 1012.9,
+    "full_weight_g": 250,
+    "percent_remaining": 100.0,
+    "added_at": "2026-06-15T20:58:56.722619",
+    "last_updated": "2026-06-15T20:58:56.722619"
+  },
+  "eggs_4": {
+    "label": "eggs",
+    "current_weight_g": 667.9,
+    "full_weight_g": 750,
+    "percent_remaining": 89.1,
+    "added_at": "2026-06-16T22:07:38.450910",
+    "last_updated": "2026-06-16T22:07:38.450910"
+  },
+  "eggs_5": {
+    "label": "eggs",
+    "current_weight_g": 748.2,
+    "full_weight_g": 750,
+    "percent_remaining": 99.8,
+    "added_at": "2026-06-16T22:10:11.123078",
+    "last_updated": "2026-06-16T22:10:11.123078"
+  }
+}

@@ -1,0 +1,41 @@
+# ── Python cache ──────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+
+# ── Virtual environments ──────────────────────────────────────
+pi-env/
+venv/
+.venv/
+env/
+
+# ── Raw dataset (images + YOLO labels — too large for git) ───
+raw_data/images/
+raw_data/labels/
+
+# ── Runtime / log files ──────────────────────────────────────
+fridge.log
+*.log
+
+# ── Temporary / flag files ───────────────────────────────────
+pending_product.json
+reload_gallery.flag
+models/reload_gallery.flag
+*.flag
+*.tmp
+
+# ── Captured crops (debug images saved during inference) ─────
+embedded_project_final/crops/
+fridge_project_classification_only/crops/
+
+# ── macOS / Windows junk ─────────────────────────────────────
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# ── IDE ───────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp

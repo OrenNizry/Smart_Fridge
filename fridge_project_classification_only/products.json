@@ -1,0 +1,6 @@
+{
+  "cottage": { "full_weight_g": 250,  "display_name": "Cottage" },
+  "eggs":    { "full_weight_g": 750,  "display_name": "Eggs"    },
+  "ketchup": { "full_weight_g": 750,  "display_name": "Ketchup" },
+  "milk":    { "full_weight_g": 1000, "display_name": "Milk"    }
+}

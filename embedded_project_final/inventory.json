@@ -1,0 +1,50 @@
+{
+  "milk_1": {
+    "label": "milk",
+    "current_weight_g": 200.0,
+    "full_weight_g": 1000,
+    "percent_remaining": 20.0,
+    "added_at": "2026-05-30T20:03:50.879491",
+    "last_updated": "2026-06-01T09:51:33.090488"
+  },
+  "eggs_1": {
+    "label": "eggs",
+    "current_weight_g": 150.0,
+    "full_weight_g": 750,
+    "percent_remaining": 20.0,
+    "added_at": "2026-05-30T22:20:55.715644",
+    "last_updated": "2026-06-01T09:52:03.131634"
+  },
+  "eggs_2": {
+    "label": "eggs",
+    "current_weight_g": 500.0,
+    "full_weight_g": 750,
+    "percent_remaining": 66.7,
+    "added_at": "2026-06-01T09:51:11.408853",
+    "last_updated": "2026-06-01T09:51:11.408853"
+  },
+  "milk_2": {
+    "label": "milk",
+    "current_weight_g": 1062.8,
+    "full_weight_g": 1000,
+    "percent_remaining": 100.0,
+    "added_at": "2026-06-01T17:51:58.690224",
+    "last_updated": "2026-06-01T17:51:58.690224"
+  },
+  "eggs_3": {
+    "label": "eggs",
+    "current_weight_g": 754.4,
+    "full_weight_g": 750,
+    "percent_remaining": 100.0,
+    "added_at": "2026-06-16T22:31:22.475160",
+    "last_updated": "2026-06-16T22:31:22.475160"
+  },
+  "eggs_4": {
+    "label": "eggs",
+    "current_weight_g": 1924.7,
+    "full_weight_g": 750,
+    "percent_remaining": 100.0,
+    "added_at": "2026-06-16T22:31:54.403965",
+    "last_updated": "2026-06-16T22:31:54.403965"
+  }
+}
