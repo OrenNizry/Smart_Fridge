@@ -178,7 +178,9 @@ The HX711 does **not** use standard SPI — it has a proprietary synchronous ser
 
 **Calibration formula:**
 
-$$\text{weight\_g} = \frac{\text{raw\_ADC} - \text{zero\_offset}}{\text{CALIBRATION\_FACTOR}}$$
+```
+weight_g = (raw_ADC - zero_offset) / CALIBRATION_FACTOR
+```
 
 Where `CALIBRATION_FACTOR = 342.4` units/gram (determined by the `run_calibration()` interactive procedure in `weight.py`).
 
@@ -362,7 +364,7 @@ class FridgeEmbedder(nn.Module):
 
 After training, class centroids are computed from all training embeddings:
 
-$$\mu_c = \frac{1}{n_c} \sum_{i=1}^{n_c} f(x_i), \quad \hat{\mu}_c = \frac{\mu_c}{\|\mu_c\|}$$
+$$\mu_c = \frac{1}{n_c} \sum_{i=1}^{n_c} f(x_i), \qquad \hat{\mu}_c = \frac{\mu_c}{\|\mu_c\|}$$
 
 The gallery JSON ships to the Pi with:
 ```json
@@ -386,11 +388,13 @@ At runtime, `reload_gallery()` hot-reloads this file whenever a new product is r
 
 Standard ArcFace treats all training samples equally regardless of image quality. **AdaFace** (Kim et al., CVPR 2022) adapts the angular margin based on the embedding norm — a proxy for image quality:
 
-$$L = -\frac{1}{N} \sum_{i=1}^N \log \frac{e^{s \cdot (\cos\theta_{y_i} - m_i)}}{e^{s \cdot (\cos\theta_{y_i} - m_i)} + \sum_{j \neq y_i} e^{s \cdot \cos\theta_j}}$$
+$$L = -\frac{1}{N} \sum_{i=1}^N \log \frac{e^{s(\cos\theta_{y_i} - m_i)}}{e^{s(\cos\theta_{y_i} - m_i)} + \sum_{j \neq y_i} e^{s \cos\theta_j}}$$
 
 Where the adaptive margin $m_i$ scales with embedding norm:
 
-$$m_i = m + h \cdot \left(\hat{z}_i - \text{median}(z)\right), \quad \hat{z}_i = \text{normalized norm}$$
+$$m_i = m + h \cdot (\hat{z}_i - \text{median}(z))$$
+
+with $\hat{z}_i$ = L2-normalized embedding norm (image quality proxy).
 
 | Embedding norm | Quality interpretation | Margin applied |
 |---|---|---|
